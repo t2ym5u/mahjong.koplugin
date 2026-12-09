@@ -21,6 +21,7 @@ local T               = require("ffi/util").template
 
 local ScreenBase   = require("screen_base")
 local DailySeed    = require("daily_seed")
+local PuzzleStats  = require("puzzle_stats")
 local MenuHelper   = require("menu_helper")
 local Board        = lrequire("board")
 local BoardWidget  = lrequire("board_widget")
@@ -77,6 +78,12 @@ Commandes :
 
 Les dispositions vont de la Pyramide (56 tuiles, de grandes tuiles sur un écran 6") à la Tortue traditionnelle (144 tuiles). Le Défi du jour est la même donne pour tout le monde aujourd'hui, sur la disposition choisie.
 ]]
+
+-- The English names (msgids), for the records.
+local LAYOUT_EN = {
+    pyramid = "Pyramid", fortress = "Fortress", temple = "Temple",
+    bridge = "Bridge", bigpyramid = "Big pyramid", turtle = "Turtle",
+}
 
 local LAYOUT_LABELS = {
     pyramid    = _("Pyramid"),
@@ -154,6 +161,7 @@ end
 
 function MahjongScreen:_newDeal(id, daily)
     if not self.board:newDeal(id, daily) then return false end
+    self:newPuzzle() -- records: a new deal, from whichever menu
     local s = self:getStats(id)
     s.played = s.played + 1
     self:_saveStats(id, s)
@@ -438,6 +446,26 @@ function MahjongScreen:showStatistics()
     }
     UIManager:show(viewer)
     return viewer
+end
+
+-- Records (game-common's puzzle_stats.lua), for the Daily Challenge the
+-- Dashboard marks done once the table is cleared: a cleared deal, with no
+-- hint (shuffles are part of the game). The game keeps its own statistics
+-- per layout (games played, won, best time, hints included), so the shared
+-- "Records" menu entry is left out rather than shown next to them.
+function MahjongScreen:solveRecord()
+    local b = self.board
+    if not b:isWon() then return nil end
+    return {
+        size     = LAYOUT_EN[b.layout] or "",
+        level    = "",
+        daily    = PuzzleStats.dayOfDate(b.daily) or false,
+        assisted = b:getHintsUsed() > 0,
+    }
+end
+
+function MahjongScreen:withRecordsItem(items)
+    return items
 end
 
 -- ---------------------------------------------------------------------------
